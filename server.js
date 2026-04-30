@@ -6,7 +6,7 @@ const crypto = require('crypto');
 // ─── CONFIG ───────────────────────────────────────────────────────────────────
 const CLIENT_ID     = 'DE3D2D8CCA42410BBA4CC2E88C7A1BF5';
 const CLIENT_SECRET = 'TF9ZB1_uxj2AE0fQvfg0YKfxFTcAoM5xqcA2krUg4h3lzCyT';
-const REDIRECT_URI  = 'http://localhost:3000/callback';
+const REDIRECT_URI  = 'https://xero-dashboard-arbo.onrender.com/callback';
 const PORT          = 3000;
 const SCOPES        = 'openid profile email accounting.reports.read accounting.contacts.read accounting.transactions.read offline_access';
 
