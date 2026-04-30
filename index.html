@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Rapports Xero</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --xero: #13B5EA;
+    --xero-dark: #0fa3d4;
+    --bg: #f5f6f8;
+    --surface: #ffffff;
+    --border: #e2e5ea;
+    --text: #1a1d23;
+    --muted: #6b7280;
+    --green: #16a34a; --green-bg: #dcfce7;
+    --red: #dc2626;   --red-bg: #fee2e2;
+    --amber: #d97706; --amber-bg: #fef3c7;
+    --blue: #2563eb;  --blue-bg: #dbeafe;
+    --gray: #6b7280;  --gray-bg: #f3f4f6;
+    --radius: 10px;
+    --shadow: 0 1px 3px rgba(0,0,0,.08), 0 1px 2px rgba(0,0,0,.04);
+  }
+
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); font-size: 14px; line-height: 1.5; }
+
+  /* ── Layout */
+  .layout { display: flex; min-height: 100vh; }
+  .sidebar { width: 220px; background: var(--surface); border-right: 1px solid var(--border); padding: 1.25rem 0; position: fixed; height: 100vh; overflow-y: auto; }
+  .main { margin-left: 220px; flex: 1; padding: 1.5rem; max-width: 1200px; }
+
+  /* ── Sidebar */
+  .sidebar-logo { display: flex; align-items: center; gap: 10px; padding: 0 1rem 1.25rem; border-bottom: 1px solid var(--border); margin-bottom: .75rem; }
+  .logo-icon { width: 32px; height: 32px; border-radius: 8px; background: var(--xero); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .logo-icon svg { width: 18px; height: 18px; fill: white; }
+  .logo-text { font-size: 13px; font-weight: 600; color: var(--text); }
+  .logo-sub { font-size: 11px; color: var(--muted); }
+
+  .nav-section { padding: 0 .75rem; margin-bottom: .5rem; }
+  .nav-label { font-size: 10px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; padding: .5rem .5rem .25rem; }
+  .nav-item { display: flex; align-items: center; gap: 9px; padding: 7px 10px; border-radius: 7px; cursor: pointer; font-size: 13px; color: var(--muted); transition: all .15s; margin-bottom: 1px; }
+  .nav-item:hover { background: var(--bg); color: var(--text); }
+  .nav-item.active { background: #e8f6fd; color: var(--xero); font-weight: 500; }
+  .nav-item .ic { font-size: 15px; width: 20px; text-align: center; }
+
+  /* ── Connection bar */
+  .conn-bar { display: flex; align-items: center; justify-content: space-between; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: .75rem 1rem; margin-bottom: 1.25rem; box-shadow: var(--shadow); }
+  .conn-status { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .dot-gray { background: #9ca3af; }
+  .dot-green { background: #22c55e; }
+  .dot-red { background: #ef4444; }
+  .dot-spin { background: var(--xero); animation: pulse 1s ease-in-out infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+  .btn-login { background: var(--xero); color: white; border: none; padding: 7px 16px; border-radius: 7px; font-size: 13px; font-weight: 500; cursor: pointer; }
+  .btn-login:hover { background: var(--xero-dark); }
+  .btn-sm { background: transparent; border: 1px solid var(--border); color: var(--muted); padding: 5px 12px; border-radius: 7px; font-size: 12px; cursor: pointer; }
+  .btn-sm:hover { border-color: #aaa; color: var(--text); }
+
+  /* ── Date bar */
+  .date-bar { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: .875rem 1rem; margin-bottom: 1.25rem; display: flex; align-items: flex-end; gap: 1rem; flex-wrap: wrap; box-shadow: var(--shadow); }
+  .date-field label { font-size: 11px; font-weight: 500; color: var(--muted); display: block; margin-bottom: 4px; text-transform: uppercase; letter-spacing: .04em; }
+  .date-field input[type=date] { border: 1px solid var(--border); border-radius: 7px; padding: 6px 10px; font-size: 13px; color: var(--text); background: var(--bg); }
+  .date-field input[type=date]:focus { outline: none; border-color: var(--xero); }
+  .presets { display: flex; gap: 6px; flex-wrap: wrap; align-items: flex-end; padding-bottom: 1px; }
+  .p-btn { font-size: 12px; padding: 6px 12px; border: 1px solid var(--border); border-radius: 20px; background: white; cursor: pointer; color: var(--muted); transition: all .15s; }
+  .p-btn:hover { border-color: var(--xero); color: var(--xero); }
+  .p-btn.active { background: #e8f6fd; border-color: var(--xero); color: var(--xero); font-weight: 500; }
+
+  /* ── Action bar */
+  .action-bar { display: flex; gap: 8px; margin-bottom: 1.25rem; }
+  .btn-run { background: var(--xero); color: white; border: none; padding: 9px 20px; border-radius: 8px; font-size: 13px; font-weight: 500; cursor: pointer; display: flex; align-items: center; gap: 7px; }
+  .btn-run:hover { background: var(--xero-dark); }
+  .btn-run:disabled { opacity: .45; cursor: not-allowed; }
+  .btn-export { background: white; border: 1px solid var(--border); color: var(--text); padding: 9px 16px; border-radius: 8px; font-size: 13px; cursor: pointer; display: flex; align-items: center; gap: 6px; }
+  .btn-export:hover { border-color: #aaa; }
+
+  /* ── Results panel */
+  .results-panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); }
+  .panel-header { padding: 12px 16px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; background: #fafbfc; }
+  .panel-header h2 { font-size: 14px; font-weight: 600; }
+  .panel-meta { font-size: 12px; color: var(--muted); }
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  thead th { padding: 9px 14px; text-align: left; font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; background: #fafbfc; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  tbody td { padding: 10px 14px; border-bottom: 1px solid #f0f2f5; color: var(--text); }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr:hover { background: #f9fafb; }
+  .num { text-align: right; font-variant-numeric: tabular-nums; font-family: 'SF Mono', 'Fira Code', monospace; font-size: 12px; }
+  .empty-row td { text-align: center; padding: 3rem; color: var(--muted); }
+
+  /* ── Pills */
+  .pill { display: inline-flex; align-items: center; padding: 2px 9px; border-radius: 20px; font-size: 11px; font-weight: 500; }
+  .pill-green  { background: var(--green-bg);  color: var(--green); }
+  .pill-red    { background: var(--red-bg);    color: var(--red); }
+  .pill-amber  { background: var(--amber-bg);  color: var(--amber); }
+  .pill-blue   { background: var(--blue-bg);   color: var(--blue); }
+  .pill-gray   { background: var(--gray-bg);   color: var(--gray); }
+
+  /* ── Spinner */
+  .spin { display: inline-block; width: 14px; height: 14px; border: 2px solid rgba(255,255,255,.35); border-top-color: white; border-radius: 50%; animation: rot .6s linear infinite; }
+  @keyframes rot { to { transform: rotate(360deg); } }
+
+  /* ── Totals row */
+  .total-row td { font-weight: 600; border-top: 2px solid var(--border); background: #fafbfc; }
+
+  /* ── Responsive */
+  @media (max-width: 700px) {
+    .sidebar { display: none; }
+    .main { margin-left: 0; padding: 1rem; }
+  }
+</style>
+</head>
+<body>
+
+<div class="layout">
+
+  <!-- ── SIDEBAR ── -->
+  <nav class="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon"><svg viewBox="0 0 24 24"><path d="M12 0C5.373 0 0 5.373 0 12s5.373 12 12 12 12-5.373 12-12S18.627 0 12 0zm-1.25 16.5l-3.5-3.5 1.06-1.06 2.44 2.44 5.44-5.44 1.06 1.06-6.5 6.5z"/></svg></div>
+      <div><div class="logo-text">Rapports Xero</div><div class="logo-sub">Dashboard</div></div>
+    </div>
+
+    <div class="nav-section">
+      <div class="nav-label">Finance</div>
+      <div class="nav-item active" onclick="selR('pl',this)"><span class="ic">📊</span> Profit &amp; Loss</div>
+      <div class="nav-item" onclick="selR('expenses',this)"><span class="ic">💳</span> Dépenses</div>
+    </div>
+
+    <div class="nav-section">
+      <div class="nav-label">Contacts</div>
+      <div class="nav-item" onclick="selR('clients',this)"><span class="ic">👥</span> Clients</div>
+      <div class="nav-item" onclick="selR('prospects',this)"><span class="ic">🎯</span> Prospects</div>
+    </div>
+
+    <div class="nav-section">
+      <div class="nav-label">Soumissions</div>
+      <div class="nav-item" onclick="selR('accepted',this)"><span class="ic">✅</span> Acceptées</div>
+      <div class="nav-item" onclick="selR('expired',this)"><span class="ic">⏰</span> Expirées</div>
+      <div class="nav-item" onclick="selR('declined',this)"><span class="ic">❌</span> Refusées</div>
+    </div>
+  </nav>
+
+  <!-- ── MAIN ── -->
+  <main class="main">
+
+    <!-- Connection bar -->
+    <div class="conn-bar">
+      <div class="conn-status">
+        <div class="dot dot-gray" id="connDot"></div>
+        <span id="connText">Vérification de la connexion...</span>
+      </div>
+      <div id="connActions">
+        <button class="btn-login" onclick="login()">Connecter à Xero</button>
+      </div>
+    </div>
+
+    <!-- Date bar -->
+    <div class="date-bar">
+      <div class="date-field"><label>Du</label><input type="date" id="dateFrom"/></div>
+      <div class="date-field"><label>Au</label><input type="date" id="dateTo"/></div>
+      <div class="presets">
+        <button class="p-btn active" onclick="setP('ytd',this)">Depuis jan.</button>
+        <button class="p-btn" onclick="setP('q',this)">Ce trimestre</button>
+        <button class="p-btn" onclick="setP('m',this)">Ce mois</button>
+        <button class="p-btn" onclick="setP('ly',this)">An dernier</button>
+        <button class="p-btn" onclick="setP('custom',this)">Personnalisé</button>
+      </div>
+    </div>
+
+    <!-- Action bar -->
+    <div class="action-bar">
+      <button class="btn-run" id="runBtn" onclick="runReport()" disabled>
+        <span id="runIcon">▶</span> Générer le rapport
+      </button>
+      <button class="btn-export" onclick="exportCSV()">↓ Exporter CSV</button>
+      <button class="btn-export" onclick="exportXLSX()">↓ Exporter Excel</button>
+    </div>
+
+    <!-- Results -->
+    <div class="results-panel">
+      <div class="panel-header">
+        <h2 id="rTitle">Profit &amp; Loss par mois</h2>
+        <span class="panel-meta" id="rMeta">—</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr id="rThead"><th>En attente</th></tr></thead>
+          <tbody id="rTbody"><tr class="empty-row"><td>Connectez-vous à Xero puis cliquez "Générer"</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script>
+const API = 'http://localhost:3000';
+let currentReport = 'pl';
+let tableHeaders = [], tableData = [];
+
+// ── Check status on load
+async function checkStatus() {
+  try {
+    const r = await fetch(API + '/api/status');
+    const d = await r.json();
+    if (d.connected) {
+      setConnected(d.org);
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('connected')) { history.replaceState({}, '', '/'); runReport(); }
+    } else {
+      setDisconnected();
+    }
+  } catch {
+    document.getElementById('connDot').className = 'dot dot-red';
+    document.getElementById('connText').textContent = 'Serveur non détecté — lancez node server.js';
+    document.getElementById('connActions').innerHTML = '';
+  }
+}
+
+function setConnected(org) {
+  document.getElementById('connDot').className = 'dot dot-green';
+  document.getElementById('connText').textContent = 'Connecté · ' + (org || 'Xero');
+  document.getElementById('connActions').innerHTML = `<button class="btn-sm" onclick="login()">Reconnecter</button>`;
+  document.getElementById('runBtn').disabled = false;
+}
+function setDisconnected() {
+  document.getElementById('connDot').className = 'dot dot-gray';
+  document.getElementById('connText').textContent = 'Non connecté';
+  document.getElementById('connActions').innerHTML = `<button class="btn-login" onclick="login()">Connecter à Xero</button>`;
+  document.getElementById('runBtn').disabled = true;
+}
+function login() { window.location.href = API + '/auth/login'; }
+
+// ── Dates
+function setP(p, btn) {
+  document.querySelectorAll('.p-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  const n = new Date();
+  let from, to = fmt(n);
+  if (p === 'ytd')   { from = n.getFullYear() + '-01-01'; }
+  else if (p === 'q') { const q = Math.floor(n.getMonth()/3); from = fmt(new Date(n.getFullYear(), q*3, 1)); }
+  else if (p === 'm') { from = fmt(new Date(n.getFullYear(), n.getMonth(), 1)); }
+  else if (p === 'ly'){ from = (n.getFullYear()-1)+'-01-01'; to = (n.getFullYear()-1)+'-12-31'; }
+  else return;
+  document.getElementById('dateFrom').value = from;
+  document.getElementById('dateTo').value   = to;
+}
+function fmt(d) { return d.toISOString().split('T')[0]; }
+
+// ── Nav
+function selR(id, el) {
+  document.querySelectorAll('.nav-item').forEach(e => e.classList.remove('active'));
+  el.classList.add('active');
+  currentReport = id;
+  const titles = { pl:'Profit & Loss par mois', clients:'Clients facturés', prospects:'Prospects', accepted:'Soumissions acceptées', expired:'Soumissions expirées', declined:'Soumissions refusées', expenses:'Dépenses par compte' };
+  document.getElementById('rTitle').textContent = titles[id];
+}
+
+// ── Run
+async function runReport() {
+  const btn = document.getElementById('runBtn');
+  const icon = document.getElementById('runIcon');
+  btn.disabled = true;
+  icon.innerHTML = '<span class="spin"></span>';
+  setBody('<tr class="empty-row"><td colspan="20">Chargement...</td></tr>');
+
+  try {
+    const from = document.getElementById('dateFrom').value;
+    const to   = document.getElementById('dateTo').value;
+    const fns  = { pl: fetchPL, clients: fetchClients, prospects: () => fetchQuotes('DRAFT,SENT'), accepted: () => fetchQuotes('ACCEPTED'), expired: () => fetchQuotes('EXPIRED'), declined: () => fetchQuotes('DECLINED'), expenses: fetchExpenses };
+    const result = await fns[currentReport](from, to);
+    document.getElementById('rMeta').textContent = result + ' · ' + from + ' → ' + to;
+    renderTable();
+  } catch(e) {
+    setBody(`<tr class="empty-row"><td colspan="20" style="color:#dc2626">Erreur : ${e.message}</td></tr>`);
+  } finally {
+    btn.disabled = false;
+    icon.textContent = '▶';
+  }
+}
+
+// ── Fetch helpers
+async function xFetch(path) {
+  const r = await fetch(API + '/xero/' + path);
+  if (!r.ok) throw new Error('HTTP ' + r.status + ' — ' + path);
+  return r.json();
+}
+
+async function fetchPL(from, to) {
+  const d = await xFetch(`Reports/ProfitAndLoss?fromDate=${from}&toDate=${to}&periods=12&timeframe=MONTH`);
+  const rpt = d.Reports[0];
+  const months = rpt.Rows[0].Cells.slice(1).map(c => c.Value);
+  tableHeaders = ['Compte', ...months, 'Total'];
+  tableData = [];
+  rpt.Rows.forEach(section => {
+    if (!section.Rows) return;
+    if (section.RowType === 'Section' && section.Title) {
+      tableData.push(['__section__' + section.Title]);
+    }
+    section.Rows.forEach(row => {
+      if (row.RowType === 'Row' || row.RowType === 'SummaryRow') {
+        const cells = row.Cells;
+        const vals  = cells.slice(1).map(c => parseFloat(c.Value) || 0);
+        const total = vals.reduce((a, b) => a + b, 0);
+        const isSum = row.RowType === 'SummaryRow';
+        tableData.push([cells[0].Value, ...vals.map(v => fmtMoney(v)), fmtMoney(total), isSum ? '__bold__' : '']);
+      }
+    });
+  });
+  return tableData.filter(r => !r[0]?.startsWith('__section__')).length + ' lignes';
+}
+
+async function fetchClients(from, to) {
+  const d = await xFetch(`Invoices?where=Type%3D%3D%22ACCREC%22%20AND%20Status!%3D%22DELETED%22%20AND%20Status!%3D%22VOIDED%22&DateFrom=${from}&DateTo=${to}&summaryOnly=false`);
+  const seen = new Set();
+  tableHeaders = ['Prénom', 'Nom', 'Courriel', 'Institution', 'Dernière facture', 'Montant ($)'];
+  tableData = [];
+  (d.Invoices || []).forEach(inv => {
+    const c = inv.Contact;
+    if (!seen.has(c.ContactID)) {
+      seen.add(c.ContactID);
+      const parts = (c.Name || '').split(' ');
+      tableData.push([parts[0]||'—', parts.slice(1).join(' ')||'—', c.EmailAddress||'—', c.AccountNumber||'—', inv.Date?.split('T')[0]||'—', fmtMoney(inv.Total)]);
+    }
+  });
+  return tableData.length + ' clients';
+}
+
+async function fetchQuotes(status) {
+  const d = await xFetch(`Quotes?DateFrom=2020-01-01&DateTo=2030-12-31`);
+  const statuses = status.split(',');
+  const map = { DRAFT:'Brouillon', SENT:'Envoyée', ACCEPTED:'Acceptée', DECLINED:'Refusée', EXPIRED:'Expirée' };
+  const pil = { ACCEPTED:'pill-green', DECLINED:'pill-red', EXPIRED:'pill-amber', SENT:'pill-blue', DRAFT:'pill-gray' };
+  const filtered = (d.Quotes || []).filter(q => statuses.includes(q.Status));
+  tableHeaders = ['Client', 'Courriel', 'Montant ($)', 'Devise', 'Date', 'Expiration', 'Statut'];
+  tableData = filtered.map(q => [
+    q.Contact?.Name||'—', q.Contact?.EmailAddress||'—',
+    fmtMoney(q.Total), q.CurrencyCode||'CAD',
+    q.Date?.split('T')[0]||'—', q.ExpiryDate?.split('T')[0]||'—',
+    `<span class="pill ${pil[q.Status]||'pill-gray'}">${map[q.Status]||q.Status}</span>`
+  ]);
+  return filtered.length + ' soumissions';
+}
+
+async function fetchExpenses(from, to) {
+  const d = await xFetch(`Reports/BankSummary?fromDate=${from}&toDate=${to}`);
+  tableHeaders = ['Compte', 'Entrées ($)', 'Sorties ($)', 'Net ($)', 'Période'];
+  tableData = [];
+  const rpt = d.Reports?.[0];
+  if (rpt?.Rows) rpt.Rows.forEach(section => {
+    if (section.Rows) section.Rows.forEach(row => {
+      if (row.RowType === 'Row') {
+        const c = row.Cells || [];
+        const inc = parseFloat(c[1]?.Value)||0;
+        const exp = parseFloat(c[2]?.Value)||0;
+        tableData.push([c[0]?.Value||'—', fmtMoney(inc), fmtMoney(exp), fmtMoney(inc - exp), from+' → '+to]);
+      }
+    });
+  });
+  return tableData.length + ' comptes';
+}
+
+// ── Render
+function renderTable() {
+  const isNum = (v) => /^-?\$/.test(v) || /^-?[\d,]+\.?\d*$/.test(v.replace(/\s/g,''));
+  document.getElementById('rThead').innerHTML = '<tr>' + tableHeaders.map(h => `<th>${h}</th>`).join('') + '</tr>';
+  if (!tableData.length) { setBody('<tr class="empty-row"><td colspan="20">Aucune donnée pour cette période</td></tr>'); return; }
+  let html = '';
+  tableData.forEach(row => {
+    if (row[0]?.startsWith('__section__')) {
+      html += `<tr><td colspan="${tableHeaders.length}" style="font-size:11px;font-weight:600;color:var(--muted);padding:12px 14px 4px;background:#fafbfc;text-transform:uppercase;letter-spacing:.05em">${row[0].replace('__section__','')}</td></tr>`;
+      return;
+    }
+    const bold = row[row.length-1] === '__bold__';
+    const cls  = bold ? ' class="total-row"' : '';
+    const cells = bold ? row.slice(0,-1) : row;
+    html += `<tr${cls}>` + cells.map((c,i) => `<td${i>0&&isNum(String(c))?' class="num"':''}>${c}</td>`).join('') + '</tr>';
+  });
+  setBody(html);
+}
+
+function setBody(html) { document.getElementById('rTbody').innerHTML = html; }
+
+// ── Export
+function fmtMoney(v) { return (v < 0 ? '-$' : '$') + Math.abs(v).toLocaleString('fr-CA', {minimumFractionDigits:2,maximumFractionDigits:2}); }
+
+function exportCSV() {
+  if (!tableData.length) { alert('Générez un rapport d\'abord.'); return; }
+  const clean = r => r.map(c => '"' + String(c).replace(/<[^>]*>/g,'').replace(/"/g,'""') + '"').join(',');
+  const csv = [clean(tableHeaders), ...tableData.filter(r=>!r[0]?.startsWith('__section__')).map(r=>clean(r.filter((_,i,a)=>i<a.length-1||r[r.length-1]!=='__bold__')))].join('\n');
+  dl('\uFEFF'+csv, `xero_${currentReport}_${fmt(new Date())}.csv`, 'text/csv;charset=utf-8');
+}
+
+function exportXLSX() { alert('Pour Excel, exportez d\'abord en CSV puis ouvrez dans Excel.\nOu installez le package xlsx : npm install xlsx'); }
+
+function dl(content, name, type) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([content], {type}));
+  a.download = name;
+  a.click();
+}
+
+// ── Init
+setP('ytd', document.querySelector('.p-btn'));
+checkStatus();
+</script>
+</body>
+</html>
